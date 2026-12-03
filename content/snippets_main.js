@@ -191,15 +191,119 @@
   let popupBlockerActive = false;
   const origWindowOpen = window.open;
   const POPUP_AD_URL_RE =
-    /(popunder|popads|clickadu|propeller|exoclick|juicyads|trafficjunky|doubleclick|adserver|adclick|redirect|out\.php|away\.php|go\.php|\/click\?|aHR0c)/i;
+    /(popunder|popads|clickadu|propeller|exoclick|juicyads|trafficjunky|doubleclick|adserver|adclick|out\.php|away\.php|go\.php|\/click\?)/i;
+
+  const TRUSTED_POPUP_DOMAINS = [
+    // Google
+    "accounts.google.com",
+    "oauth2.googleapis.com",
+    "myaccount.google.com",
+    "accounts.youtube.com",
+    "pay.google.com",
+    // Apple & Microsoft
+    "appleid.apple.com",
+    "idmsa.apple.com",
+    "login.microsoftonline.com",
+    "login.live.com",
+    "account.microsoft.com",
+    "login.windows.net",
+    // Dev & Social OAuth
+    "github.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "discord.com",
+    "oauth.telegram.org",
+    "steamcommunity.com",
+    "store.steampowered.com",
+    "id.twitch.tv",
+    "facebook.com",
+    "instagram.com",
+    "twitter.com",
+    "x.com",
+    "reddit.com",
+    "linkedin.com",
+    // RU / CIS Auth
+    "id.vk.com",
+    "oauth.vk.com",
+    "login.vk.com",
+    "oauth.yandex.ru",
+    "passport.yandex.ru",
+    "passport.yandex.com",
+    "passport.yandex.by",
+    "passport.yandex.kz",
+    "esia.gosuslugi.ru",
+    "gosuslugi.ru",
+    "id.sber.ru",
+    "id.tbank.ru",
+    "id.tinkoff.ru",
+    "oauth.mail.ru",
+    "account.mail.ru",
+    "connect.ok.ru",
+    "id.rambler.ru",
+    // Enterprise SSO / Auth platforms
+    "auth0.com",
+    "okta.com",
+    "oktapreview.com",
+    "clerk.accounts.dev",
+    "firebaseapp.com",
+    "amazoncognito.com",
+    "id.atlassian.com",
+    "accounts.spotify.com",
+    "login.yahoo.com",
+    "slack.com",
+    "zoom.us",
+    "dropbox.com",
+    // Payments / 3DS
+    "checkout.stripe.com",
+    "paypal.com",
+    "yoomoney.ru",
+    "yookassa.ru",
+    "pay.yandex.ru",
+  ];
+
+  function hostMatchesList(host, list) {
+    if (!host) return false;
+    const clean = host.toLowerCase().replace(/^www\./, "");
+    return list.some((d) => clean === d || clean.endsWith("." + d));
+  }
+
+  function isTrustedPopup(urlStr) {
+    // Allow popups initiated from trusted auth frames (e.g. Google Sign-In iframe)
+    if (hostMatchesList(location.hostname, TRUSTED_POPUP_DOMAINS)) {
+      return true;
+    }
+    if (!urlStr) return false;
+    try {
+      const parsed = new URL(urlStr, location.href);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return false;
+      }
+      if (hostMatchesList(parsed.hostname, TRUSTED_POPUP_DOMAINS)) {
+        return true;
+      }
+      // Allow standard OAuth / OIDC authorization URLs if not on an ad domain
+      if (!POPUP_AD_URL_RE.test(parsed.hostname + parsed.pathname)) {
+        const q = parsed.searchParams;
+        if (
+          (q.has("client_id") && (q.has("redirect_uri") || q.has("response_type"))) ||
+          q.has("oauth_token")
+        ) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
 
   window.open = function (url, target, features) {
     if (popupBlockerActive) {
       const urlStr = String(url || "");
-      const hasUserGesture = Boolean(navigator.userActivation && navigator.userActivation.isActive);
-      // Block script-triggered popups without user gesture, or obvious ad/popunder URLs
-      if (!hasUserGesture || POPUP_AD_URL_RE.test(urlStr)) {
-        return null;
+      if (!isTrustedPopup(urlStr)) {
+        const hasUserGesture = Boolean(navigator.userActivation && navigator.userActivation.isActive);
+        // Block script-triggered popups without user gesture, or obvious ad/popunder URLs
+        if (!hasUserGesture || POPUP_AD_URL_RE.test(urlStr)) {
+          return null;
+        }
       }
     }
     return origWindowOpen.apply(this, arguments);
