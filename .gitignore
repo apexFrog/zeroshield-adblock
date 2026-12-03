@@ -1,0 +1,9 @@
+_metadata/
+.DS_Store
+Thumbs.db
+*.log
+__pycache__/
+*.pyc
+*.zip
+*.crx
+*.pem

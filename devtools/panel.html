@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroShield DevTools</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">🛡️ ZeroShield Монитор</div>
+    <input type="text" id="search" placeholder="Фильтр по URL, домену или списку..." />
+    <div class="filters">
+      <button class="fbtn active" data-filter="all">Все</button>
+      <button class="fbtn" data-filter="block">Заблокировано</button>
+      <button class="fbtn" data-filter="ok">Пропущено</button>
+    </div>
+    <button id="btn-clear" class="btn">Очистить</button>
+    <button id="btn-reload" class="btn primary">↻ Обновить страницу</button>
+  </header>
+
+  <div class="stats-bar" id="stats-bar">
+    Заблокировано: <strong id="cnt-blocked">0</strong> · Пропущено: <strong id="cnt-ok">0</strong>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:92px;">Статус</th>
+          <th style="width:95px;">Тип</th>
+          <th style="width:180px;">Домен</th>
+          <th>URL</th>
+          <th style="width:150px;">Список</th>
+          <th style="width:150px;">Действие</th>
+        </tr>
+      </thead>
+      <tbody id="log-body"></tbody>
+    </table>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

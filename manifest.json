@@ -1,0 +1,106 @@
+{
+  "manifest_version": 3,
+  "name": "ZeroShield AdBlock",
+  "version": "2.0.0",
+  "description": "Мощный блокировщик рекламы, URL-путей, трекеров, cookie-баннеров, раздражителей и анти-адблока на базе 0.0.0.0 hosts, RU AdList, EasyList, AdGuard, Fanboy и HaGeZi.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background/service_worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "ZeroShield AdBlock",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "devtools_page": "devtools/devtools.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/snippets_main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/cosmetic.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "malw_ru",
+        "enabled": true,
+        "path": "rules/malw_ru.json"
+      },
+      {
+        "id": "hosts_local_v3nilla",
+        "enabled": true,
+        "path": "rules/hosts_local_v3nilla.json"
+      },
+      {
+        "id": "ru_adlist",
+        "enabled": true,
+        "path": "rules/ru_adlist.json"
+      },
+      {
+        "id": "global_ads",
+        "enabled": true,
+        "path": "rules/global_ads.json"
+      },
+      {
+        "id": "privacy_trackers",
+        "enabled": true,
+        "path": "rules/privacy_trackers.json"
+      },
+      {
+        "id": "oisd_popups",
+        "enabled": true,
+        "path": "rules/oisd_popups.json"
+      },
+      {
+        "id": "url_patterns",
+        "enabled": true,
+        "path": "rules/url_patterns.json"
+      },
+      {
+        "id": "annoyances",
+        "enabled": true,
+        "path": "rules/annoyances.json"
+      }
+    ]
+  }
+}

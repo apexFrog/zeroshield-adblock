@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroShield AdBlock</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="ZeroShield" class="brand-icon" width="26" height="26" />
+        <div class="brand-text">
+          <h1>ZeroShield</h1>
+          <span class="subtitle">Блокировщик рекламы</span>
+        </div>
+      </div>
+      <button id="btn-options" class="icon-btn" title="Открыть настройки" aria-label="Открыть настройки">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10" cy="10" r="2.75"></circle>
+          <path d="M16.2 12.2a1.3 1.3 0 0 0 .26 1.43l.05.05a1.58 1.58 0 1 1-2.23 2.23l-.05-.05a1.3 1.3 0 0 0-1.43-.26 1.3 1.3 0 0 0-.79 1.19v.14a1.58 1.58 0 1 1-3.16 0v-.07a1.3 1.3 0 0 0-.85-1.19 1.3 1.3 0 0 0-1.43.26l-.05.05a1.58 1.58 0 1 1-2.23-2.23l.05-.05a1.3 1.3 0 0 0 .26-1.43 1.3 1.3 0 0 0-1.19-.79h-.14a1.58 1.58 0 1 1 0-3.16h.07a1.3 1.3 0 0 0 1.19-.85 1.3 1.3 0 0 0-.26-1.43l-.05-.05a1.58 1.58 0 1 1 2.23-2.23l.05.05a1.3 1.3 0 0 0 1.43.26h.06a1.3 1.3 0 0 0 .79-1.19v-.14a1.58 1.58 0 1 1 3.16 0v.07a1.3 1.3 0 0 0 .79 1.19 1.3 1.3 0 0 0 1.43-.26l.05-.05a1.58 1.58 0 1 1 2.23 2.23l-.05.05a1.3 1.3 0 0 0-.26 1.43v.06a1.3 1.3 0 0 0 1.19.79h.14a1.58 1.58 0 1 1 0 3.16h-.07a1.3 1.3 0 0 0-1.19.79z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <section class="site-card" id="power-card">
+      <div class="site-card-top">
+        <div class="status-row">
+          <span class="status-dot" id="status-dot"></span>
+          <span class="status-title" id="status-title">Защита активна</span>
+        </div>
+        <div class="site-name" id="site-name">Загрузка...</div>
+      </div>
+
+      <button id="btn-site-toggle" class="site-toggle-btn" type="button">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M10 2.5v7"></path>
+          <path d="M14.95 5.05a7 7 0 1 1-9.9 0"></path>
+        </svg>
+        <span id="btn-site-toggle-label">Выключить на этом сайте</span>
+      </button>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-value" id="stat-page">0</div>
+        <div class="stat-label">На этой странице</div>
+        <div class="stat-sub" id="stat-page-sub">Сеть: 0 · Косметика: 0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Всего заблокировано</div>
+        <div class="stat-sub" id="stat-lists-sub">Списков: 6 / 6</div>
+      </div>
+    </section>
+
+    <section class="toggles">
+      <label class="toggle-row">
+        <span>Глобальная защита</span>
+        <input type="checkbox" id="chk-global" checked />
+        <span class="switch"></span>
+      </label>
+      <label class="toggle-row">
+        <span>Скрытие рекламных блоков (CSS)</span>
+        <input type="checkbox" id="chk-cosmetic" checked />
+        <span class="switch"></span>
+      </label>
+    </section>
+
+    <section class="actions">
+      <button id="btn-picker" class="action-btn primary" type="button">
+        Выбрать и скрыть элемент
+      </button>
+      <button id="btn-open-options" class="action-btn secondary" type="button">
+        Настройки и списки фильтров
+      </button>
+    </section>
+
+    <footer class="footer">
+      <span id="db-info">База доменов: загрузка...</span>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

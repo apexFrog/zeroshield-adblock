@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Настройки ZeroShield AdBlock</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../icons/icon48.png" alt="ZeroShield" class="brand-logo" width="32" height="32" />
+        <div>
+          <div class="brand-name">ZeroShield</div>
+          <div class="brand-ver">AdBlock MV3 v2.0</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-tab="general" type="button">Общие</button>
+        <button class="nav-item" data-tab="filters" type="button">Списки фильтров</button>
+        <button class="nav-item" data-tab="whitelist" type="button">Белый список</button>
+        <button class="nav-item" data-tab="custom" type="button">Мои фильтры</button>
+        <button class="nav-item" data-tab="hosts" type="button">Эксперт: доп. списки</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-db">Загрузка базы...</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- TAB: GENERAL -->
+      <section class="tab-panel active" id="tab-general">
+        <header class="page-head">
+          <h2>Общие настройки</h2>
+          <p class="lead">Управление защитой ZeroShield AdBlock и статистика блокировок.</p>
+        </header>
+
+        <div class="cards-grid">
+          <div class="metric-card">
+            <div class="metric-val" id="m-total-blocked">0</div>
+            <div class="metric-label">Заблокировано запросов</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-total-domains">0</div>
+            <div class="metric-label">Доменов в базе</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-active-lists">0 / 6</div>
+            <div class="metric-label">Активных списков</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-whitelist">0</div>
+            <div class="metric-label">Сайтов в белом списке</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Глобальная блокировка рекламы</div>
+              <div class="setting-desc">Включает или приостанавливает все сетевые и косметические фильтры.</div>
+            </div>
+            <input type="checkbox" id="opt-enabled" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Косметическая фильтрация (CSS)</div>
+              <div class="setting-desc">Скрывает пустые рекламные рамки, Яндекс.Директ, промо-блоки VK, Google Ads и баннеры YouTube.</div>
+            </div>
+            <input type="checkbox" id="opt-cosmetic" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Скрывать Cookie-баннеры</div>
+              <div class="setting-desc">Автоматически убирает всплывающие плашки «Мы используем cookies» (EasyList Cookie).</div>
+            </div>
+            <input type="checkbox" id="opt-cookies" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Скрывать раздражители (Annoyances)</div>
+              <div class="setting-desc">Убирает всплывающие подписки, навязчивые виджеты чатов и баннеры приложений (Fanboy).</div>
+            </div>
+            <input type="checkbox" id="opt-annoyances" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Анти-адблок и анти-преролл сниппеты</div>
+              <div class="setting-desc">Обходит заглушки «Отключите AdBlock!» и глушит видео-прероллы (RU AdList +js).</div>
+            </div>
+            <input type="checkbox" id="opt-antiadblock" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Скрытие рекламы по тексту (:has-text)</div>
+              <div class="setting-desc">Скрывает рекламные карточки по текстовым меткам даже без постоянных CSS-классов.</div>
+            </div>
+            <input type="checkbox" id="opt-hastext" />
+            <span class="switch"></span>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Блокировка всплывающих окон и попандеров</div>
+              <div class="setting-desc">Дополнительная защита от навязчивых рекламных переходов и трекеров.</div>
+            </div>
+            <input type="checkbox" id="opt-popup" />
+            <span class="switch"></span>
+          </label>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btn-reset-stats" class="btn secondary" type="button">Сбросить счётчик статистики</button>
+          <span id="general-status" class="status-msg"></span>
+        </div>
+      </section>
+
+      <!-- TAB: FILTER LISTS -->
+      <section class="tab-panel" id="tab-filters">
+        <header class="page-head">
+          <h2>Списки фильтров</h2>
+          <p class="lead">Встроенные базы Manifest V3 (<code>declarativeNetRequest</code>). Работают нативно на уровне браузера.</p>
+        </header>
+
+        <div id="rulesets-list" class="rulesets-list"></div>
+
+        <div class="info-box">
+          <div class="info-title">Обновление баз из интернета и системного <code>hosts</code></div>
+          <div class="info-row">Последняя сборка: <strong id="meta-updated">неизвестно</strong></div>
+          <div class="info-row">
+            Чтобы обновить списки, выполните в папке проекта <code>python scripts/update_rules.py</code> и нажмите «Обновить» на странице <code>chrome://extensions</code>.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: WHITELIST -->
+      <section class="tab-panel" id="tab-whitelist">
+        <header class="page-head">
+          <h2>Белый список сайтов</h2>
+          <p class="lead">На этих сайтах ZeroShield полностью отключает сетевую и косметическую блокировку.</p>
+        </header>
+
+        <div class="inline-form">
+          <input type="text" id="whitelist-input" placeholder="Например: example.com" />
+          <button id="btn-add-whitelist" class="btn primary" type="button">Добавить сайт</button>
+        </div>
+        <div id="whitelist-error" class="error-msg"></div>
+
+        <div class="search-row" id="whitelist-search-row" hidden>
+          <input type="text" id="whitelist-search" placeholder="Поиск по белому списку..." />
+        </div>
+
+        <div id="whitelist-items" class="list-box"></div>
+      </section>
+
+      <!-- TAB: CUSTOM FILTERS -->
+      <section class="tab-panel" id="tab-custom">
+        <header class="page-head">
+          <h2>Мои фильтры</h2>
+          <p class="lead">
+            Поддерживаются домены (<code>||ads.site.ru^</code> или <code>0.0.0.0 ads.site.ru</code>) и косметические CSS-правила
+            (<code>site.ru##.ad-banner</code> или <code>##.global-ad</code>). Сюда же попадают элементы, скрытые вручную.
+          </p>
+        </header>
+
+        <div class="editor-meta">
+          <span id="custom-count">Правил: 0</span>
+        </div>
+
+        <textarea id="custom-filters-text" rows="14" placeholder="||tracker.example.com^&#10;0.0.0.0 ads.example.ru&#10;example.com##.promo-banner"></textarea>
+
+        <div class="panel-actions">
+          <button id="btn-save-custom" class="btn primary" type="button">Сохранить фильтры</button>
+          <span id="custom-status" class="status-msg"></span>
+        </div>
+      </section>
+
+      <!-- TAB: EXPERT 0.0.0.0 LISTS -->
+      <section class="tab-panel" id="tab-hosts">
+        <header class="page-head">
+          <h2>Экспертный режим: доп. списки (0.0.0.0)</h2>
+          <p class="lead">
+            Подключение дополнительных DNS-списков блокировки в формате <code>0.0.0.0 домен</code> прямо внутри браузера.
+            Записи с реальными IP (обход блокировок) автоматически игнорируются.
+          </p>
+        </header>
+
+        <div class="info-box expert-note">
+          <div class="info-title">Для обычных пользователей здесь ничего настраивать не нужно</div>
+          <div class="info-row">
+            Основные <strong>332 900+ доменов</strong> и <strong>6 000 URL-правил</strong> уже встроены и работают автоматически.
+            Эта вкладка нужна только если вы хотите добавить дополнительные тематические списки (например, анти-казино) или свои ссылки на списки <code>0.0.0.0</code>.
+          </div>
+        </div>
+
+        <div class="presets-section">
+          <div class="section-sub">Готовые списки в 1 клик:</div>
+          <div class="presets-grid">
+            <button class="preset-btn" type="button" data-url="https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-only/hosts">
+              <strong>Анти-казино и ставки</strong>
+              <span>StevenBlack Gambling (0.0.0.0)</span>
+            </button>
+            <button class="preset-btn" type="button" data-url="https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts">
+              <strong>StevenBlack Unified</strong>
+              <span>Реклама + вредоносные сайты</span>
+            </button>
+            <button class="preset-btn" type="button" data-url="https://adaway.org/hosts.txt">
+              <strong>AdAway Default</strong>
+              <span>Лёгкий проверенный список</span>
+            </button>
+            <button class="preset-btn" type="button" data-url="https://raw.githubusercontent.com/ImMALWARE/dns.malw.link/refs/heads/master/hosts">
+              <strong>dns.malw.link (РФ)</strong>
+              <span>Свежая база рекламных доменов РФ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-sub">Или добавить список по ссылке (URL):</div>
+        <div class="inline-form">
+          <input type="text" id="hosts-url-input" placeholder="https://example.com/blocklist.txt" />
+          <button id="btn-import-url" class="btn primary" type="button">Скачать и добавить</button>
+        </div>
+
+        <div class="hosts-bar">
+          <div class="hosts-count">Подключено дополнительно: <strong id="imported-count">0</strong> доменов</div>
+          <div class="hosts-bar-btns">
+            <label class="btn secondary file-label">
+              Загрузить файл (.txt)
+              <input type="file" id="hosts-file-input" hidden />
+            </label>
+            <button id="btn-export-hosts" class="btn secondary" type="button">Экспорт (0.0.0.0)</button>
+            <button id="btn-clear-hosts" class="btn danger" type="button">Очистить доп. списки</button>
+          </div>
+        </div>
+
+        <textarea id="hosts-text" rows="8" placeholder="Или вставьте строки вручную:&#10;0.0.0.0 ad.example.com&#10;0.0.0.0 tracker1.site.ru tracker2.site.ru"></textarea>
+
+        <div class="panel-actions">
+          <button id="btn-import-hosts" class="btn primary" type="button">Добавить из поля</button>
+          <span id="hosts-status" class="status-msg"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
