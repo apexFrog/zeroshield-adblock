@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-03T10:33:41.314966+00:00",
-  "totalDomains": 332906,
+  "updatedAt": "2026-12-08T14:59:40.512122+00:00",
+  "totalDomains": 332938,
   "urlPatternRules": 6000,
-  "cosmeticCount": 14498,
+  "cosmeticCount": 14618,
   "cookieSelectors": 15274,
   "annoyanceSelectors": 27301,
   "rulesets": {
@@ -26,7 +26,7 @@
       "name": "RU AdList",
       "description": "Главный рекламный фильтр для русскоязычных сайтов",
       "file": "rules/ru_adlist.json",
-      "domains": 10719,
+      "domains": 10720,
       "rules": 22,
       "size_kb": 171.5
     },
@@ -34,25 +34,25 @@
       "name": "EasyList + AdGuard + Peter Lowe",
       "description": "Глобальные рекламные сети, баннеры и видеореклама",
       "file": "rules/global_ads.json",
-      "domains": 192300,
-      "rules": 385,
-      "size_kb": 4449.2
+      "domains": 195258,
+      "rules": 391,
+      "size_kb": 4517.0
     },
     "privacy_trackers": {
       "name": "EasyPrivacy (Трекеры и телеметрия)",
       "description": "Блокировка аналитики, счётчиков, трекеров и телеметрии",
       "file": "rules/privacy_trackers.json",
-      "domains": 15782,
+      "domains": 15819,
       "rules": 32,
-      "size_kb": 370.4
+      "size_kb": 371.2
     },
     "oisd_popups": {
       "name": "HaGeZi (Анти-попапы и доп. защита)",
       "description": "База HaGeZi против всплывающей рекламы, трекеров и телеметрии",
       "file": "rules/oisd_popups.json",
-      "domains": 66191,
-      "rules": 133,
-      "size_kb": 1611.6
+      "domains": 63224,
+      "rules": 127,
+      "size_kb": 1460.4
     },
     "url_patterns": {
       "name": "URL-пути рекламы (RU AdList + EasyList)",
@@ -60,15 +60,15 @@
       "file": "rules/url_patterns.json",
       "domains": 6000,
       "rules": 6000,
-      "size_kb": 1278.2
+      "size_kb": 1278.1
     },
     "annoyances": {
       "name": "Cookie-баннеры и раздражители (Fanboy)",
       "description": "Блокировка скриптов cookie-плашек, навязчивых чатов и всплывающих подписок",
       "file": "rules/annoyances.json",
-      "domains": 693,
+      "domains": 696,
       "rules": 2,
-      "size_kb": 13.7
+      "size_kb": 13.8
     }
   },
   "totalRules": 6670

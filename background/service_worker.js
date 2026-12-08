@@ -107,6 +107,9 @@ function getCosmeticForHost(cache, extraCache, host, includeCookies, includeAnno
   const styleRules = [];
   const extraSelectors = [];
   const matchedHasText = [];
+  const domainExc = new Set();
+  const cookieExc = new Set();
+  const annoyanceExc = new Set();
 
   if (host && cache) {
     const cleanHost = host.toLowerCase().replace(/^www\./, "");
@@ -119,14 +122,23 @@ function getCosmeticForHost(cache, extraCache, host, includeCookies, includeAnno
       if (cache.domains && Array.isArray(cache.domains[candidate])) {
         siteSelectors.push(...cache.domains[candidate]);
       }
+      if (cache.domainExceptions && Array.isArray(cache.domainExceptions[candidate])) {
+        for (const s of cache.domainExceptions[candidate]) domainExc.add(s);
+      }
       if (cache.styles && Array.isArray(cache.styles[candidate])) {
         styleRules.push(...cache.styles[candidate]);
       }
       if (includeCookies && extraCache?.cookies?.domains?.[candidate]) {
         extraSelectors.push(...extraCache.cookies.domains[candidate]);
       }
+      if (includeCookies && extraCache?.cookies?.domainExceptions?.[candidate]) {
+        for (const s of extraCache.cookies.domainExceptions[candidate]) cookieExc.add(s);
+      }
       if (includeAnnoyances && extraCache?.annoyances?.domains?.[candidate]) {
         extraSelectors.push(...extraCache.annoyances.domains[candidate]);
+      }
+      if (includeAnnoyances && extraCache?.annoyances?.domainExceptions?.[candidate]) {
+        for (const s of extraCache.annoyances.domainExceptions[candidate]) annoyanceExc.add(s);
       }
     }
 
@@ -171,17 +183,29 @@ function getCosmeticForHost(cache, extraCache, host, includeCookies, includeAnno
   }
 
   if (includeCookies && extraCache?.cookies?.global) {
-    extraSelectors.push(...extraCache.cookies.global);
+    for (const s of extraCache.cookies.global) {
+      if (!cookieExc.has(s) && !domainExc.has(s)) extraSelectors.push(s);
+    }
   }
   if (includeAnnoyances && extraCache?.annoyances?.global) {
-    extraSelectors.push(...extraCache.annoyances.global);
+    for (const s of extraCache.annoyances.global) {
+      if (!annoyanceExc.has(s) && !domainExc.has(s)) extraSelectors.push(s);
+    }
   }
 
+  const rawGlobal = (cache && cache.global) || [];
+  const filteredGlobal = domainExc.size > 0 ? rawGlobal.filter((s) => !domainExc.has(s)) : rawGlobal;
+  const filteredSite = domainExc.size > 0 ? siteSelectors.filter((s) => !domainExc.has(s)) : siteSelectors;
+  const filteredExtra =
+    cookieExc.size > 0 || annoyanceExc.size > 0 || domainExc.size > 0
+      ? extraSelectors.filter((s) => !cookieExc.has(s) && !annoyanceExc.has(s) && !domainExc.has(s))
+      : extraSelectors;
+
   return {
-    site: siteSelectors,
+    site: filteredSite,
     styles: styleRules,
-    global: (cache && cache.global) || [],
-    extra: extraSelectors,
+    global: filteredGlobal,
+    extra: filteredExtra,
     hasText: matchedHasText,
   };
 }

@@ -139,10 +139,28 @@ SAFE_SNIPPETS = {
     "abort-current-inline-script",
     "abort-on-property-read",
     "noeval-if",
+    "json-prune",
 }
 
 CHUNK_SIZE = 500
 MAX_URL_PATTERN_RULES = 6000
+
+
+def normalize_cosmetic_domain(raw: str) -> str | None:
+    d = raw.strip().lower().rstrip(".")
+    if d.startswith("www."):
+        d = d[4:]
+    if not d or len(d) > 253:
+        return None
+    if IPV4_RE.match(d):
+        return None
+    try:
+        d = d.encode("idna").decode("ascii")
+    except Exception:
+        return None
+    if not DOMAIN_RE.match(d):
+        return None
+    return d
 
 
 def normalize_domain(raw: str) -> str | None:
@@ -385,6 +403,7 @@ def parse_abp_cosmetic(text: str) -> dict:
     seen_snippets: set[str] = set()
 
     global_exceptions: set[str] = set()
+    domain_exceptions: dict[str, set[str]] = {}
 
     bad_tokens = (
         ":-abp-",
@@ -397,22 +416,27 @@ def parse_abp_cosmetic(text: str) -> dict:
         ":min-text-length(",
     )
 
-    def classify_targets(dom_part: str) -> tuple[list[str], list[str], list[str]]:
+    def classify_targets(dom_part: str) -> tuple[list[str], list[str], list[str], list[str]]:
         doms: list[str] = []
         wcs: list[str] = []
         tlds: list[str] = []
+        neg_doms: list[str] = []
         raw_doms = [d.strip() for d in dom_part.split(",") if d.strip()]
-        pos_doms = [d for d in raw_doms if not d.startswith("~")]
-        for raw_d in pos_doms:
+        for raw_d in raw_doms:
+            if raw_d.startswith("~"):
+                nd = normalize_cosmetic_domain(raw_d[1:])
+                if nd:
+                    neg_doms.append(nd)
+                continue
             if WILDCARD_DOMAIN_RE.match(raw_d):
                 wcs.append(raw_d[:-2])
             elif TLD_ONLY_RE.match(raw_d):
                 tlds.append(raw_d)
             else:
-                nd = normalize_domain(raw_d)
+                nd = normalize_cosmetic_domain(raw_d)
                 if nd:
                     doms.append(nd)
-        return doms, wcs, tlds
+        return doms, wcs, tlds, neg_doms
 
     for line in text.splitlines():
         s = line.strip()
@@ -420,9 +444,16 @@ def parse_abp_cosmetic(text: str) -> dict:
             continue
         if "#@#" in s:
             dom_part, sel = s.split("#@#", 1)
+            dom_part = dom_part.strip().lower()
             sel = sel.strip()
-            if not dom_part.strip() and sel:
+            if not sel:
+                continue
+            if not dom_part:
                 global_exceptions.add(sel)
+            else:
+                exc_doms, _, _, _ = classify_targets(dom_part)
+                for d in exc_doms:
+                    domain_exceptions.setdefault(d, set()).add(sel)
             continue
         if "#?#" in s or "#$#" in s or "#@?#" in s or "##" not in s:
             continue
@@ -441,7 +472,7 @@ def parse_abp_cosmetic(text: str) -> dict:
                 name = args[0] if args else ""
                 if name in SAFE_SNIPPETS and len(args) >= 2:
                     snip_obj = {"name": name, "args": args[1:]}
-                    doms, wcs, _ = classify_targets(dom_part)
+                    doms, wcs, _, _ = classify_targets(dom_part)
                     for d in doms:
                         k = f"d:{d}:{sel}"
                         if k not in seen_snippets:
@@ -466,7 +497,7 @@ def parse_abp_cosmetic(text: str) -> dict:
                 is_regex = raw_txt.startswith("/") and raw_txt.endswith("/") and len(raw_txt) > 2
                 txt_val = raw_txt[1:-1] if is_regex else raw_txt.strip("'\"")
                 if txt_val and len(txt_val) >= 2:
-                    doms, wcs, _ = classify_targets(dom_part) if dom_part else ([""], [], [])
+                    doms, wcs, _, _ = classify_targets(dom_part) if dom_part else ([""], [], [], [])
                     for d in doms:
                         k = f"{d}|{base_sel}|{txt_val}"
                         if k not in seen_has_text:
@@ -512,19 +543,28 @@ def parse_abp_cosmetic(text: str) -> dict:
             if not is_style_rule:
                 global_selectors.add(sel)
         else:
-            doms, wcs, tlds = classify_targets(dom_part)
-            for d in doms:
-                (domain_styles if is_style_rule else domain_selectors).setdefault(d, set()).add(
-                    css_rule if is_style_rule else sel
-                )
-            for w in wcs:
-                (wildcard_styles if is_style_rule else wildcard_selectors).setdefault(w, set()).add(
-                    css_rule if is_style_rule else sel
-                )
-            for t in tlds:
-                (tld_styles if is_style_rule else tld_selectors).setdefault(t, set()).add(
-                    css_rule if is_style_rule else sel
-                )
+            doms, wcs, tlds, neg_doms = classify_targets(dom_part)
+            if not doms and not wcs and not tlds and neg_doms:
+                if not is_style_rule:
+                    global_selectors.add(sel)
+                    for nd in neg_doms:
+                        domain_exceptions.setdefault(nd, set()).add(sel)
+            else:
+                for d in doms:
+                    (domain_styles if is_style_rule else domain_selectors).setdefault(d, set()).add(
+                        css_rule if is_style_rule else sel
+                    )
+                for w in wcs:
+                    (wildcard_styles if is_style_rule else wildcard_selectors).setdefault(w, set()).add(
+                        css_rule if is_style_rule else sel
+                    )
+                for t in tlds:
+                    (tld_styles if is_style_rule else tld_selectors).setdefault(t, set()).add(
+                        css_rule if is_style_rule else sel
+                    )
+                if not is_style_rule:
+                    for nd in neg_doms:
+                        domain_exceptions.setdefault(nd, set()).add(sel)
 
     global_selectors -= global_exceptions
     return {
@@ -539,6 +579,7 @@ def parse_abp_cosmetic(text: str) -> dict:
         "snippetDomains": snippet_domains,
         "snippetWildcards": snippet_wildcards,
         "exceptions": global_exceptions,
+        "domainExceptions": domain_exceptions,
     }
 
 
@@ -681,6 +722,7 @@ def main() -> int:
         "domains": merge_set_dicts(ru_cos["domains"], el_cos["domains"], all_ce),
         "wildcards": merge_set_dicts(ru_cos["wildcards"], el_cos["wildcards"], all_ce),
         "tlds": merge_set_dicts(ru_cos["tlds"], el_cos["tlds"], all_ce),
+        "domainExceptions": merge_set_dicts(ru_cos["domainExceptions"], el_cos["domainExceptions"]),
         "styles": merge_set_dicts(ru_cos["styles"], el_cos["styles"]),
         "wildcardStyles": merge_set_dicts(ru_cos["wildcardStyles"], el_cos["wildcardStyles"]),
         "tldStyles": merge_set_dicts(ru_cos["tldStyles"], el_cos["tldStyles"]),
@@ -703,10 +745,12 @@ def main() -> int:
         "cookies": {
             "global": sorted(cookie_cos["global"] - cookie_cos["exceptions"]),
             "domains": {k: sorted(v) for k, v in cookie_cos["domains"].items()},
+            "domainExceptions": {k: sorted(v) for k, v in cookie_cos["domainExceptions"].items()},
         },
         "annoyances": {
             "global": sorted(annoy_cos["global"] - annoy_cos["exceptions"]),
             "domains": {k: sorted(v) for k, v in annoy_cos["domains"].items()},
+            "domainExceptions": {k: sorted(v) for k, v in annoy_cos["domainExceptions"].items()},
         },
     }
     ca_path = RULES_DIR / "cookie_annoyances_cosmetic.json"
