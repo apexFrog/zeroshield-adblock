@@ -46,6 +46,16 @@
       "ytd-engagement-panel-section-list-renderer[target-id='engagement-panel-ads']",
       "ytd-player-legacy-desktop-watch-ads-renderer",
       "ytd-statement-banner-renderer",
+      "ytd-rich-item-renderer:has(ytd-ad-slot-renderer)",
+      "ytd-rich-item-renderer:has(ytd-in-feed-ad-layout-renderer)",
+      "ytd-rich-item-renderer:has(ytd-display-ad-renderer)",
+      "ytd-rich-item-renderer:has(ytd-promoted-sparkles-web-renderer)",
+      "ytd-rich-item-renderer:has(ytd-promoted-video-renderer)",
+      "ytd-rich-item-renderer:has(ad-slot-renderer)",
+      "ytd-rich-section-renderer:has(ytd-ad-slot-renderer)",
+      "ytd-rich-section-renderer:has(ytd-statement-banner-renderer)",
+      "ytd-rich-section-renderer:has(ytd-banner-promo-renderer)",
+      "ytd-rich-section-renderer:has(ytd-brand-video-singleton-renderer)",
       "#companion",
       "#masthead-ad",
       "#player-ads",
@@ -135,6 +145,8 @@
     "INS",
     "FIGURE",
     "LI",
+    "YTD-RICH-ITEM-RENDERER",
+    "YTD-RICH-SECTION-RENDERER",
   ]);
 
   const AD_HINT_RE =

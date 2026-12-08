@@ -200,6 +200,80 @@
     ["playerResponse", "adBreakHeartbeatParams"],
   ];
 
+  function isYouTubeAdItem(item) {
+    if (!item || typeof item !== "object") return false;
+    if (
+      "adSlotRenderer" in item ||
+      "promotedSparklesWebRenderer" in item ||
+      "promotedVideoRenderer" in item ||
+      "searchPyvRenderer" in item ||
+      "displayAdRenderer" in item ||
+      "inFeedAdLayoutRenderer" in item ||
+      "bannerPromoRenderer" in item ||
+      "statementBannerRenderer" in item ||
+      "brandVideoSingletonRenderer" in item
+    ) {
+      return true;
+    }
+    const richContent =
+      (item.richItemRenderer && item.richItemRenderer.content) ||
+      (item.richSectionRenderer && item.richSectionRenderer.content);
+    if (richContent && typeof richContent === "object") {
+      if (
+        "adSlotRenderer" in richContent ||
+        "displayAdRenderer" in richContent ||
+        "inFeedAdLayoutRenderer" in richContent ||
+        "promotedSparklesWebRenderer" in richContent ||
+        "promotedVideoRenderer" in richContent ||
+        "statementBannerRenderer" in richContent ||
+        "bannerPromoRenderer" in richContent ||
+        "brandVideoSingletonRenderer" in richContent
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const SKIP_WALK_KEYS = new Set([
+    "thumbnails",
+    "runs",
+    "formats",
+    "adaptiveFormats",
+    "trackingParams",
+    "clickTrackingParams",
+    "loggingDirectives",
+    "navigationEndpoint",
+    "serviceEndpoint",
+    "responseContext",
+  ]);
+
+  function stripYouTubeFeedAds(node, depth = 0) {
+    if (!node || typeof node !== "object" || depth > 14) return;
+    if (Array.isArray(node)) {
+      let writeIdx = 0;
+      for (let i = 0; i < node.length; i++) {
+        const el = node[i];
+        if (isYouTubeAdItem(el)) continue;
+        node[writeIdx++] = el;
+        if (el && typeof el === "object") {
+          stripYouTubeFeedAds(el, depth + 1);
+        }
+      }
+      if (writeIdx !== node.length) {
+        node.length = writeIdx;
+      }
+      return;
+    }
+    for (const key of Object.keys(node)) {
+      if (SKIP_WALK_KEYS.has(key)) continue;
+      const val = node[key];
+      if (val && typeof val === "object") {
+        stripYouTubeFeedAds(val, depth + 1);
+      }
+    }
+  }
+
   function pruneYouTubePayload(obj) {
     if (!obj || typeof obj !== "object") return obj;
     if (
@@ -216,6 +290,15 @@
     // Strip enforcement / anti-adblock dialog payloads if present
     if (obj.auxiliaryUi && obj.auxiliaryUi.messageRenderers) {
       deletePath(obj, ["auxiliaryUi", "messageRenderers", "bkaEnforcementMessageViewModel"]);
+    }
+    // Strip homepage / browse / search / next ad slots before YouTube builds empty grid tiles
+    if (
+      "contents" in obj ||
+      "onResponseReceivedActions" in obj ||
+      "onResponseReceivedEndpoints" in obj ||
+      "onResponseReceivedCommands" in obj
+    ) {
+      stripYouTubeFeedAds(obj, 0);
     }
     return obj;
   }
@@ -286,14 +369,41 @@
       });
     } catch (_) {}
 
-    // 2. Intercept Response.prototype.json for /youtubei/v1/player and /youtubei/v1/next
+    // 1b. Intercept window.ytInitialData to strip homepage/feed ad slots before grid renders
+    try {
+      let ytInitData = window.ytInitialData;
+      if (ytInitData && typeof ytInitData === "object") {
+        pruneYouTubePayload(ytInitData);
+      }
+      Object.defineProperty(window, "ytInitialData", {
+        configurable: true,
+        enumerable: true,
+        get() {
+          return ytInitData;
+        },
+        set(val) {
+          if (youtubePruneEnabled && val && typeof val === "object") {
+            pruneYouTubePayload(val);
+          }
+          ytInitData = val;
+        },
+      });
+    } catch (_) {}
+
+    // 2. Intercept Response.prototype.json for /youtubei/v1/player, /next, /browse, /search
     try {
       const origRespJson = Response.prototype.json;
       Response.prototype.json = function (...args) {
         const p = origRespJson.apply(this, args);
         if (!youtubePruneEnabled) return p;
         const url = this && typeof this.url === "string" ? this.url : "";
-        if (url && !url.includes("/youtubei/v1/player") && !url.includes("/youtubei/v1/next")) {
+        if (
+          url &&
+          !url.includes("/youtubei/v1/player") &&
+          !url.includes("/youtubei/v1/next") &&
+          !url.includes("/youtubei/v1/browse") &&
+          !url.includes("/youtubei/v1/search")
+        ) {
           return p;
         }
         return p.then((data) => {
