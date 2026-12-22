@@ -709,8 +709,23 @@ def main() -> int:
     rs_oisd = take_unique(oisd_raw)
     rs_annoyances = take_unique(cookie_doms | annoy_doms)
 
-    # 4. URL-pattern DNR rules (RU AdList + EasyList)
-    url_rules = parse_abp_url_patterns(ru_adlist_text + "\n" + easylist_text, limit=MAX_URL_PATTERN_RULES)
+    # 4. URL-pattern DNR rules (RU AdList + EasyList + built-in ChatGPT ad endpoints)
+    url_rules = parse_abp_url_patterns(ru_adlist_text + "\n" + easylist_text, limit=MAX_URL_PATTERN_RULES - 2)
+    for extra_filter in (
+        "||chatgpt.com/backend-api/bazaar/conversation/*/ads",
+        "||chatgpt.com/backend-api/ads/",
+    ):
+        url_rules.append(
+            {
+                "id": len(url_rules) + 1,
+                "priority": 2,
+                "action": {"type": "block"},
+                "condition": {
+                    "urlFilter": extra_filter,
+                    "resourceTypes": ["xmlhttprequest", "other"],
+                },
+            }
+        )
 
     # 5. Cosmetic CSS + :style() + TLD + wildcard + :has-text() + Snippets
     ru_cos = parse_abp_cosmetic(ru_adlist_text)

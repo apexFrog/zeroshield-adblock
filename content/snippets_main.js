@@ -343,6 +343,11 @@
     currentHost === "youtube.com" ||
     currentHost.endsWith(".youtube.com") ||
     currentHost === "youtu.be";
+  const isChatGpt =
+    currentHost === "chatgpt.com" ||
+    currentHost.endsWith(".chatgpt.com") ||
+    currentHost === "chat.openai.com";
+  let chatGptAdBlockEnabled = isChatGpt;
 
   if (isYouTube) {
     youtubePruneEnabled = true;
@@ -409,6 +414,79 @@
         return p.then((data) => {
           if (youtubePruneEnabled && data && typeof data === "object") {
             pruneYouTubePayload(data);
+          }
+          return data;
+        });
+      };
+    } catch (_) {}
+  }
+
+  // Arm ChatGPT ad-endpoint & payload blocker at document_start
+  if (isChatGpt) {
+    const CHATGPT_AD_URL_RE = /\/backend-api\/(?:bazaar\/conversation\/[^/]+\/ads|ads\/|sponsored)/i;
+
+    try {
+      const origFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (chatGptAdBlockEnabled) {
+          const url = typeof input === "string" ? input : input && typeof input.url === "string" ? input.url : "";
+          if (url && CHATGPT_AD_URL_RE.test(url)) {
+            return Promise.resolve(
+              new Response(JSON.stringify({ ads: [], items: [] }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+              })
+            );
+          }
+        }
+        return origFetch.apply(this, arguments);
+      };
+    } catch (_) {}
+
+    function stripChatGptAdUnits(obj, depth = 0) {
+      if (!obj || typeof obj !== "object" || depth > 12) return;
+      if (Array.isArray(obj)) {
+        let w = 0;
+        for (let i = 0; i < obj.length; i++) {
+          const item = obj[i];
+          if (
+            item &&
+            typeof item === "object" &&
+            (item.type === "single_advertiser_ad_unit" ||
+              item.content_type === "single_advertiser_ad_unit" ||
+              "single_advertiser_ad_unit" in item ||
+              "ad_unit" in item)
+          ) {
+            continue;
+          }
+          obj[w++] = item;
+          if (item && typeof item === "object") stripChatGptAdUnits(item, depth + 1);
+        }
+        if (w !== obj.length) obj.length = w;
+        return;
+      }
+      for (const k of Object.keys(obj)) {
+        if (k === "single_advertiser_ad_unit" || k === "ad_unit" || k === "sponsored_ads") {
+          try {
+            delete obj[k];
+          } catch (_) {}
+          continue;
+        }
+        const v = obj[k];
+        if (v && typeof v === "object") stripChatGptAdUnits(v, depth + 1);
+      }
+    }
+
+    try {
+      const origRespJson = Response.prototype.json;
+      Response.prototype.json = function (...args) {
+        const p = origRespJson.apply(this, args);
+        if (!chatGptAdBlockEnabled) return p;
+        const url = this && typeof this.url === "string" ? this.url : "";
+        if (url && !url.includes("/backend-api/")) return p;
+        return p.then((data) => {
+          if (chatGptAdBlockEnabled && data && typeof data === "object") {
+            stripChatGptAdUnits(data, 0);
           }
           return data;
         });
@@ -570,6 +648,7 @@
     if (!detail) return;
     if (typeof detail.youtubeAdBlockEnabled === "boolean") {
       youtubePruneEnabled = detail.youtubeAdBlockEnabled;
+      chatGptAdBlockEnabled = detail.youtubeAdBlockEnabled;
     }
     if (typeof detail.popupBlockerEnabled === "boolean") {
       popupBlockerActive = detail.popupBlockerEnabled;

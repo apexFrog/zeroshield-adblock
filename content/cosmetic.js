@@ -114,6 +114,22 @@
       ".commercial-unit-desktop-rhs",
       "[data-text-ad]",
     ],
+    "chatgpt.com": [
+      "[data-testid*='sponsored' i]",
+      "[data-testid*='ad-card' i]",
+      "[data-testid*='ad-unit' i]",
+      "[data-sponsored='true' i]",
+      "[aria-label='Sponsored' i]",
+      "[aria-label='Реклама' i]",
+    ],
+    "chat.openai.com": [
+      "[data-testid*='sponsored' i]",
+      "[data-testid*='ad-card' i]",
+      "[data-testid*='ad-unit' i]",
+      "[data-sponsored='true' i]",
+      "[aria-label='Sponsored' i]",
+      "[aria-label='Реклама' i]",
+    ],
   };
 
   const PROTECTED_TAGS = new Set([
@@ -185,6 +201,10 @@
     hostname === "youtube.com" ||
     hostname.endsWith(".youtube.com") ||
     hostname === "youtu.be";
+  const isChatGptHost =
+    hostname === "chatgpt.com" ||
+    hostname.endsWith(".chatgpt.com") ||
+    hostname === "chat.openai.com";
   let active = false;
   let hasTextEnabled = true;
   let activeSelectors = [];
@@ -519,12 +539,78 @@
     }
   }
 
+  const CHATGPT_AD_TEXT_RE =
+    /(?:реклама не влияет на ответы chatgpt|узнать больше о рекламе и персонализации|ads do not influence chatgpt|learn more about ads and personalization|это также может вас заинтересовать\.?|you might also be interested in)/i;
+  const CHATGPT_AD_BADGE_RE = /^(?:реклама|sponsored|ad)$/i;
+
+  function findChatGptAdContainer(el) {
+    if (!el || el.nodeType !== 1) return null;
+    // Never touch actual conversation messages, code blocks, sidebar, or prompt input
+    if (
+      el.closest(
+        ".markdown, [data-message-author-role], code, pre, form, nav, aside, [contenteditable='true']"
+      )
+    ) {
+      return null;
+    }
+
+    let target = el;
+    let parent = el.parentElement;
+    for (let depth = 0; depth < 8 && parent; depth++) {
+      if (
+        PROTECTED_TAGS.has(parent.tagName) ||
+        parent.tagName === "ARTICLE" ||
+        parent.querySelector(
+          ".markdown, [data-message-author-role], form, textarea, [contenteditable='true'], [data-testid='copy-turn-action-button'], [data-testid='good-response-turn-action-button']"
+        )
+      ) {
+        break;
+      }
+      target = parent;
+      parent = parent.parentElement;
+    }
+    return target;
+  }
+
+  function sweepChatGptAds() {
+    if (!active || !isChatGptHost || !document.body) return;
+
+    const mainRoot = document.querySelector("main") || document.body;
+    const walker = document.createTreeWalker(mainRoot, NodeFilter.SHOW_TEXT, null);
+    const toCollapse = new Set();
+    let node;
+
+    while ((node = walker.nextNode())) {
+      const txt = (node.nodeValue || "").trim();
+      if (!txt || txt.length > 220) continue;
+      const el = node.parentElement;
+      if (!el || el.hasAttribute(COLLAPSE_ATTR)) continue;
+
+      if (CHATGPT_AD_TEXT_RE.test(txt)) {
+        const box = findChatGptAdContainer(el);
+        if (box) toCollapse.add(box);
+      } else if (CHATGPT_AD_BADGE_RE.test(txt)) {
+        const box = findChatGptAdContainer(el);
+        if (box && box.querySelector("a[href]")) {
+          toCollapse.add(box);
+        }
+      }
+    }
+
+    for (const box of toCollapse) {
+      if (!box.hasAttribute(COLLAPSE_ATTR) && !PROTECTED_TAGS.has(box.tagName)) {
+        box.setAttribute(COLLAPSE_ATTR, "1");
+      }
+    }
+  }
+
   function sweepEmptyAdContainers() {
     if (!active || !document.body) return;
 
     hideBrandingOverlays();
     restoreIfPopulated();
     applyHasTextRules();
+    sweepChatGptAds();
 
     // 1. Collapse broken/blocked images
     const imgs = document.querySelectorAll("img");
