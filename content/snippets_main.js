@@ -200,10 +200,44 @@
     ["playerResponse", "adBreakHeartbeatParams"],
   ];
 
+  function isYouTubeShortsAdEntry(item) {
+    if (!item || typeof item !== "object") return false;
+    const cmd = item.command;
+    if (cmd && typeof cmd === "object") {
+      if ("adSlotRenderer" in cmd || "reelAdRenderer" in cmd) return true;
+      const ep = cmd.reelWatchEndpoint || cmd.shortsWatchEndpoint;
+      if (ep && typeof ep === "object") {
+        const acp = ep.adClientParams;
+        if (
+          acp &&
+          typeof acp === "object" &&
+          (acp.isAd === true || "adParams" in acp || "serializedAdClientParams" in acp)
+        ) {
+          return true;
+        }
+        if (ep.adParams || ep.adSlotRenderer) return true;
+      }
+    }
+    const directEp = item.reelWatchEndpoint || item.shortsWatchEndpoint;
+    if (directEp && typeof directEp === "object") {
+      const acp = directEp.adClientParams;
+      if (
+        acp &&
+        typeof acp === "object" &&
+        (acp.isAd === true || "adParams" in acp || "serializedAdClientParams" in acp)
+      ) {
+        return true;
+      }
+      if (directEp.adParams || directEp.adSlotRenderer) return true;
+    }
+    return false;
+  }
+
   function isYouTubeAdItem(item) {
     if (!item || typeof item !== "object") return false;
     if (
       "adSlotRenderer" in item ||
+      "reelAdRenderer" in item ||
       "promotedSparklesWebRenderer" in item ||
       "promotedVideoRenderer" in item ||
       "searchPyvRenderer" in item ||
@@ -215,12 +249,16 @@
     ) {
       return true;
     }
+    if (isYouTubeShortsAdEntry(item)) {
+      return true;
+    }
     const richContent =
       (item.richItemRenderer && item.richItemRenderer.content) ||
       (item.richSectionRenderer && item.richSectionRenderer.content);
     if (richContent && typeof richContent === "object") {
       if (
         "adSlotRenderer" in richContent ||
+        "reelAdRenderer" in richContent ||
         "displayAdRenderer" in richContent ||
         "inFeedAdLayoutRenderer" in richContent ||
         "promotedSparklesWebRenderer" in richContent ||
@@ -240,6 +278,12 @@
     "runs",
     "formats",
     "adaptiveFormats",
+    "streamingData",
+    "storyboards",
+    "captions",
+    "videoDetails",
+    "playbackTracking",
+    "microformat",
     "trackingParams",
     "clickTrackingParams",
     "loggingDirectives",
@@ -290,6 +334,18 @@
     // Strip enforcement / anti-adblock dialog payloads if present
     if (obj.auxiliaryUi && obj.auxiliaryUi.messageRenderers) {
       deletePath(obj, ["auxiliaryUi", "messageRenderers", "bkaEnforcementMessageViewModel"]);
+    }
+    // Strip YouTube Shorts sequence ad entries (reel_watch_sequence)
+    if (Array.isArray(obj.entries)) {
+      let writeIdx = 0;
+      for (let i = 0; i < obj.entries.length; i++) {
+        const entry = obj.entries[i];
+        if (isYouTubeAdItem(entry)) continue;
+        obj.entries[writeIdx++] = entry;
+      }
+      if (writeIdx !== obj.entries.length) {
+        obj.entries.length = writeIdx;
+      }
     }
     // Strip homepage / browse / search / next ad slots before YouTube builds empty grid tiles
     if (
@@ -395,7 +451,7 @@
       });
     } catch (_) {}
 
-    // 2. Intercept Response.prototype.json for /youtubei/v1/player, /next, /browse, /search
+    // 2. Intercept Response.prototype.json for /youtubei/v1/player, /next, /browse, /search, /reel/
     try {
       const origRespJson = Response.prototype.json;
       Response.prototype.json = function (...args) {
@@ -407,7 +463,8 @@
           !url.includes("/youtubei/v1/player") &&
           !url.includes("/youtubei/v1/next") &&
           !url.includes("/youtubei/v1/browse") &&
-          !url.includes("/youtubei/v1/search")
+          !url.includes("/youtubei/v1/search") &&
+          !url.includes("/youtubei/v1/reel/")
         ) {
           return p;
         }
