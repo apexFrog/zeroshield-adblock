@@ -7,7 +7,7 @@
 Более 332 000 доменов, 6 000 URL-паттернов и 57 000 косметических правил в нативном движке Manifest V3 (`declarativeNetRequest`) — с нулевой нагрузкой на CPU, обходом анти-адблока, пипеткой элементов и монитором запросов в DevTools.
 
 [![Latest Release](https://img.shields.io/github/v/release/apexFrog/zeroshield-adblock?label=Release&style=for-the-badge&color=111114)](https://github.com/apexFrog/zeroshield-adblock/releases/latest)
-[![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.0.0.zip)
+[![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.1.0.zip)
 [![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](#установка-и-запуск)
 [![Domains](https://img.shields.io/badge/Domains-332K%2B-e03e3e?style=for-the-badge)](#встроенные-списки-фильтров)
 
@@ -20,7 +20,7 @@
 ### Быстрая загрузка
 
 👉 **[Последний релиз (Latest Release)](https://github.com/apexFrog/zeroshield-adblock/releases/latest)**  
-📦 **[Скачать готовый ZIP-архив (`ZeroShield-AdBlock-v2.0.0.zip`)](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.0.0.zip)**
+📦 **[Скачать готовый ZIP-архив (`ZeroShield-AdBlock-v2.1.0.zip`)](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.1.0.zip)**
 
 </div>
 
@@ -33,7 +33,7 @@
 - **Блокировка URL-путей со своего же домена** — 6 000 правил перехватывают встроенную рекламу и промо-баннеры, отдаваемые с основного домена сайта (`/i/promo/`, `/offers/`, `/preroll` и др.).
 - **Косметическая CSS-фильтрация (57 000+ правил)** — убирает пустые рекламные рамки, Яндекс.Директ, промо-блоки VK, Google Ads и баннеры YouTube (`14 498` селекторов), cookie-плашки (`15 274` селектора EasyList Cookie) и раздражители вроде всплывающих подписок и виджетов чатов (`27 301` селектор Fanboy Annoyances).
 - **Скрытие рекламы по тексту (`:has-text`)** — вырезает рекламные карточки по текстовым меткам даже на сайтах с динамически генерируемыми CSS-классами.
-- **Анти-адблок и анти-преролл сниппеты (`MAIN` world)** — встроенные `+js`-сниппеты из RU AdList обходят заглушки «Отключите AdBlock!» и глушат видео-прероллы до загрузки страницы (`document_start`).
+- **Анти-адблок, YouTube / Shorts и ChatGPT (`MAIN` world)** — встроенные `+js`-сниппеты из RU AdList обходят заглушки «Отключите AdBlock!», вырезают рекламу в видео, ленте, поиске и **YouTube Shorts** (`reel_watch_sequence` + автопропуск), а также блокируют рекламные карточки в ChatGPT до загрузки страницы (`document_start`).
 - **Интерактивная пипетка («Выбрать и скрыть элемент»)** — позволяет кликнуть по любому навязчивому блоку на странице и навсегда скрыть его (правило автоматически сохраняется в «Мои фильтры»).
 - **Монитор запросов в DevTools** — встроенная вкладка **ZeroShield Монитор** в инструментах разработчика (`F12`) показывает заблокированные и пропущенные запросы в реальном времени с поиском и добавлением доменов в чёрный/белый список в один клик.
 - **Полноценные настройки в тёмной теме** — управление каждым из 8 списков фильтров, белый список сайтов с поиском, редактор «Мои фильтры» (`||domain^`, `0.0.0.0 domain`, `site.ru##.selector`) и **экспертный импорт/экспорт `hosts`-файлов (`0.0.0.0`)** без затрагивания записей с реальными IP.
@@ -57,7 +57,7 @@
 
 ## Установка и запуск
 
-1. Скачайте готовый архив **[ZeroShield-AdBlock-v2.0.0.zip](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.0.0.zip)** со страницы **[последнего релиза](https://github.com/apexFrog/zeroshield-adblock/releases/latest)** (или склонируйте репозиторий) и распакуйте в удобную папку:
+1. Скачайте готовый архив **[ZeroShield-AdBlock-v2.1.0.zip](https://github.com/apexFrog/zeroshield-adblock/releases/latest/download/ZeroShield-AdBlock-v2.1.0.zip)** со страницы **[последнего релиза](https://github.com/apexFrog/zeroshield-adblock/releases/latest)** (или склонируйте репозиторий) и распакуйте в удобную папку:
    ```bash
    git clone https://github.com/apexFrog/zeroshield-adblock.git
    ```
